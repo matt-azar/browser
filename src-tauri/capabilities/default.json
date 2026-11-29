@@ -14,6 +14,13 @@
     "allow-go-back",
     "allow-go-forward",
     "allow-reload",
-    "allow-set-chrome-height"
+    "allow-set-chrome-height",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-maximize",
+    "core:window:allow-unmaximize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-is-maximized"
   ]
 }
