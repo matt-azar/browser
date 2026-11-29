@@ -7,6 +7,18 @@ type Tab = {
   id: number;
   title: string;
   url: string;
+  home: boolean;
+};
+
+type Bookmark = {
+  id: number;
+  title: string;
+  url: string;
+};
+
+type Library = {
+  bar: Bookmark[];
+  folder: { id: number; title: string; bookmarks: Bookmark[] };
 };
 
 type Snapshot = {
@@ -32,8 +44,19 @@ const winMaxBtn = document.querySelector("#win-max") as HTMLButtonElement;
 const winCloseBtn = document.querySelector("#win-close") as HTMLButtonElement;
 const tabDrag = document.querySelector("#tab-drag") as HTMLElement;
 const appWindow = getCurrentWindow();
+const bookmarksEl = document.querySelector("#bookmarks") as HTMLElement;
+const bookmarksFolderBtn = document.querySelector("#bookmarks-folder") as HTMLButtonElement;
+const bookmarkBar = document.querySelector("#bookmark-bar") as HTMLDivElement;
+const bookmarkFolderList = document.querySelector("#bookmark-folder-list") as HTMLDivElement;
+const bookmarkAddBtn = document.querySelector("#bookmark-add") as HTMLButtonElement;
+const bookmarkForm = document.querySelector("#bookmark-form") as HTMLFormElement;
+const bookmarkTitleInput = document.querySelector("#bookmark-title") as HTMLInputElement;
+const bookmarkUrlInput = document.querySelector("#bookmark-url") as HTMLInputElement;
+const bookmarkWhere = document.querySelector("#bookmark-where") as HTMLSelectElement;
 
 let snapshot: Snapshot = { tabs: [], active: null };
+let library: Library = { bar: [], folder: { id: 0, title: "Bookmarks", bookmarks: [] } };
+let folderOpen = false;
 
 function activeTab(): Tab | undefined {
   return snapshot.tabs.find((tab) => tab.id === snapshot.active);
@@ -82,9 +105,76 @@ function renderTabs() {
   }
 }
 
+function homeActive(): boolean {
+  return activeTab()?.home ?? false;
+}
+
+function bookmarkButton(bookmark: Bookmark): HTMLDivElement {
+  const el = document.createElement("div");
+  el.className = "bookmark";
+
+  const open = document.createElement("button");
+  open.type = "button";
+  open.className = "bookmark-title";
+  open.title = bookmark.url;
+  open.textContent = bookmark.title;
+  open.addEventListener("click", () => {
+    void invoke("navigate", { url: bookmark.url });
+  });
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "bookmark-remove";
+  remove.title = "Remove bookmark";
+  remove.setAttribute("aria-label", "Remove bookmark");
+  remove.textContent = "×";
+  remove.addEventListener("click", () => {
+    void invoke<Library>("remove_bookmark", { id: bookmark.id }).then(applyLibrary);
+  });
+
+  el.append(open, remove);
+  return el;
+}
+
+function renderBookmarks() {
+  const home = homeActive();
+  bookmarksEl.hidden = !home;
+  if (!home) {
+    folderOpen = false;
+    bookmarkForm.hidden = true;
+  }
+  bookmarksFolderBtn.textContent = library.folder.title;
+  bookmarksFolderBtn.setAttribute("aria-expanded", String(folderOpen));
+  bookmarkFolderList.hidden = !home || !folderOpen;
+
+  bookmarkBar.replaceChildren();
+  for (const bookmark of library.bar) {
+    bookmarkBar.append(bookmarkButton(bookmark));
+  }
+
+  bookmarkFolderList.replaceChildren();
+  if (library.folder.bookmarks.length === 0) {
+    const empty = document.createElement("span");
+    empty.id = "bookmark-empty";
+    empty.textContent = "Folder is empty";
+    bookmarkFolderList.append(empty);
+  } else {
+    for (const bookmark of library.folder.bookmarks) {
+      bookmarkFolderList.append(bookmarkButton(bookmark));
+    }
+  }
+}
+
+function applyLibrary(next: Library) {
+  library = next;
+  renderBookmarks();
+  void reportChromeHeight();
+}
+
 async function applySnapshot(next: Snapshot) {
   snapshot = next;
   renderTabs();
+  renderBookmarks();
 }
 
 async function reportChromeHeight() {
@@ -121,6 +211,43 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
   reloadBtn.addEventListener("click", () => {
     void invoke("reload");
+  });
+
+  bookmarksFolderBtn.addEventListener("click", () => {
+    folderOpen = !folderOpen;
+    bookmarkForm.hidden = true;
+    renderBookmarks();
+    void reportChromeHeight();
+  });
+  bookmarkAddBtn.addEventListener("click", () => {
+    bookmarkForm.hidden = !bookmarkForm.hidden;
+    folderOpen = false;
+    renderBookmarks();
+    if (!bookmarkForm.hidden) {
+      bookmarkTitleInput.focus();
+    }
+    void reportChromeHeight();
+  });
+  bookmarkForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const url = resolveInput(bookmarkUrlInput.value);
+    if (!url || !/^https?:\/\//.test(url)) {
+      bookmarkUrlInput.focus();
+      return;
+    }
+    void invoke<Library>("add_bookmark", {
+      title: bookmarkTitleInput.value,
+      url,
+      onBar: bookmarkWhere.value === "bar",
+    }).then((next) => {
+      bookmarkTitleInput.value = "";
+      bookmarkUrlInput.value = "";
+      bookmarkForm.hidden = true;
+      if (bookmarkWhere.value === "folder") {
+        folderOpen = true;
+      }
+      applyLibrary(next);
+    });
   });
 
   toolbar.addEventListener("submit", (event) => {
@@ -177,6 +304,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
 
   const initial = await invoke<Snapshot>("bootstrap");
+  library = await invoke<Library>("list_bookmarks");
   await applySnapshot(initial);
   await reportChromeHeight();
 

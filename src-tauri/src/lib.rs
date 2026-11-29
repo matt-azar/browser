@@ -1,3 +1,5 @@
+mod bookmarks;
+
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -36,6 +38,7 @@ struct TabDto {
     id: u64,
     title: String,
     url: String,
+    home: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -62,6 +65,7 @@ fn snapshot(state: &AppState) -> Result<Snapshot, String> {
                 id: *id,
                 title: display_title(&tab.title, &tab.url),
                 url: display_url(&tab.url),
+                home: is_newtab_url(&tab.url),
             })
         })
         .collect();
@@ -450,6 +454,41 @@ fn reload(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn list_bookmarks(store: tauri::State<bookmarks::Store>) -> Result<bookmarks::Library, String> {
+    let library = store.0.lock().map_err(|e| e.to_string())?;
+    Ok(library.clone())
+}
+
+#[tauri::command]
+fn add_bookmark(
+    app: AppHandle,
+    store: tauri::State<bookmarks::Store>,
+    title: String,
+    url: String,
+    on_bar: bool,
+) -> Result<bookmarks::Library, String> {
+    let mut library = store.0.lock().map_err(|e| e.to_string())?;
+    library.ensure_folder();
+    library.add(title, url, on_bar)?;
+    bookmarks::save(&app, &library)?;
+    Ok(library.clone())
+}
+
+#[tauri::command]
+fn remove_bookmark(
+    app: AppHandle,
+    store: tauri::State<bookmarks::Store>,
+    id: u64,
+) -> Result<bookmarks::Library, String> {
+    let mut library = store.0.lock().map_err(|e| e.to_string())?;
+    if !library.remove(id) {
+        return Err(format!("unknown bookmark {id}"));
+    }
+    bookmarks::save(&app, &library)?;
+    Ok(library.clone())
+}
+
+#[tauri::command]
 fn set_chrome_height(app: AppHandle, height: f64) -> Result<(), String> {
     let state = app.state::<AppState>();
     {
@@ -529,9 +568,14 @@ pub fn run() {
             go_back,
             go_forward,
             reload,
-            set_chrome_height
+            set_chrome_height,
+            list_bookmarks,
+            add_bookmark,
+            remove_bookmark
         ])
         .setup(|app| {
+            let library = bookmarks::load(app.handle());
+            app.manage(bookmarks::Store(Mutex::new(library)));
             let handle = app.handle().clone();
             let menu = build_menu(&handle)?;
             app.set_menu(menu)?;

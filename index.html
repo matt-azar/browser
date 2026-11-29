@@ -32,6 +32,21 @@
           placeholder="Search or enter address"
         />
       </form>
+      <div id="bookmarks" hidden>
+        <button id="bookmarks-folder" type="button" aria-expanded="false">Bookmarks</button>
+        <div id="bookmark-bar"></div>
+        <button id="bookmark-add" type="button" title="Add bookmark" aria-label="Add bookmark">+</button>
+        <div id="bookmark-folder-list" hidden></div>
+        <form id="bookmark-form" hidden>
+          <input id="bookmark-title" type="text" placeholder="Name" autocomplete="off" />
+          <input id="bookmark-url" type="text" placeholder="Address" spellcheck="false" autocomplete="off" />
+          <select id="bookmark-where" aria-label="Save in">
+            <option value="bar">Bookmarks bar</option>
+            <option value="folder">Bookmarks folder</option>
+          </select>
+          <button type="submit">Save</button>
+        </form>
+      </div>
     </div>
   </body>
 </html>

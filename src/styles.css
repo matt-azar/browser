@@ -172,3 +172,118 @@ body {
 #omnibox.loading {
   color: var(--muted);
 }
+
+#bookmarks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 2px 8px 6px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+#bookmarks[hidden] {
+  display: none;
+}
+
+#bookmarks-folder,
+#bookmark-add,
+.bookmark-title,
+.bookmark-remove,
+#bookmark-form button {
+  height: 24px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 12px;
+  cursor: pointer;
+  app-region: no-drag;
+}
+
+#bookmark-add {
+  width: 24px;
+  padding: 0;
+  font-size: 16px;
+}
+
+#bookmarks-folder[aria-expanded="true"],
+#bookmarks-folder:hover,
+#bookmark-add:hover,
+.bookmark-title:hover,
+#bookmark-form button:hover {
+  background: var(--hover);
+}
+
+#bookmark-bar,
+#bookmark-folder-list {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+#bookmark-folder-list {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  padding: 2px 0 2px 4px;
+}
+
+#bookmark-folder-list[hidden],
+#bookmark-form[hidden] {
+  display: none;
+}
+
+.bookmark {
+  display: flex;
+  align-items: center;
+  max-width: 180px;
+  gap: 0;
+}
+
+.bookmark-title {
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark-remove {
+  width: 16px;
+  padding: 0;
+  color: var(--muted);
+}
+
+#bookmark-form {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 280px;
+}
+
+#bookmark-form input,
+#bookmark-form select {
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  color: var(--fg);
+  font-size: 12px;
+  outline: none;
+}
+
+#bookmark-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  user-select: text;
+}
+
+#bookmark-empty {
+  color: var(--muted);
+  padding: 0 4px;
+}
