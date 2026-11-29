@@ -1,0 +1,167 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { resolveInput } from "./url.ts";
+
+type Tab = {
+  id: number;
+  title: string;
+  url: string;
+};
+
+type Snapshot = {
+  tabs: Tab[];
+  active: number | null;
+};
+
+type LoadingEvt = {
+  id: number;
+  loading: boolean;
+};
+
+const tabList = document.querySelector("#tab-list") as HTMLDivElement;
+const omnibox = document.querySelector("#omnibox") as HTMLInputElement;
+const chromeEl = document.querySelector("#chrome") as HTMLElement;
+const newTabBtn = document.querySelector("#new-tab") as HTMLButtonElement;
+const backBtn = document.querySelector("#back") as HTMLButtonElement;
+const forwardBtn = document.querySelector("#forward") as HTMLButtonElement;
+const reloadBtn = document.querySelector("#reload") as HTMLButtonElement;
+const toolbar = document.querySelector("#toolbar") as HTMLFormElement;
+
+let snapshot: Snapshot = { tabs: [], active: null };
+
+function activeTab(): Tab | undefined {
+  return snapshot.tabs.find((tab) => tab.id === snapshot.active);
+}
+
+function renderTabs() {
+  tabList.replaceChildren();
+  for (const tab of snapshot.tabs) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = tab.id === snapshot.active ? "tab active" : "tab";
+    el.role = "tab";
+    el.title = tab.title;
+
+    const title = document.createElement("span");
+    title.className = "tab-title";
+    title.textContent = tab.title;
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "tab-close";
+    close.title = "Close tab";
+    close.setAttribute("aria-label", "Close tab");
+    close.textContent = "×";
+    close.addEventListener("click", (event) => {
+      event.stopPropagation();
+      void invoke("close_tab", { id: tab.id });
+    });
+
+    el.append(title, close);
+    el.addEventListener("click", () => {
+      void invoke("switch_tab", { id: tab.id });
+    });
+    el.addEventListener("auxclick", (event) => {
+      if (event.button === 1) {
+        event.preventDefault();
+        void invoke("close_tab", { id: tab.id });
+      }
+    });
+    tabList.append(el);
+  }
+
+  const active = activeTab();
+  if (document.activeElement !== omnibox) {
+    omnibox.value = active?.url ?? "";
+  }
+}
+
+async function applySnapshot(next: Snapshot) {
+  snapshot = next;
+  renderTabs();
+}
+
+async function reportChromeHeight() {
+  const height = chromeEl.getBoundingClientRect().height;
+  await invoke("set_chrome_height", { height });
+}
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  return target === omnibox;
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+  newTabBtn.addEventListener("click", () => {
+    void invoke("create_tab");
+  });
+  backBtn.addEventListener("click", () => {
+    void invoke("go_back");
+  });
+  forwardBtn.addEventListener("click", () => {
+    void invoke("go_forward");
+  });
+  reloadBtn.addEventListener("click", () => {
+    void invoke("reload");
+  });
+
+  toolbar.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const url = resolveInput(omnibox.value);
+    if (url) {
+      void invoke("navigate", { url });
+      omnibox.blur();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const meta = event.metaKey || event.ctrlKey;
+    if (meta && event.key.toLowerCase() === "t") {
+      event.preventDefault();
+      void invoke("create_tab");
+    } else if (meta && event.key.toLowerCase() === "w") {
+      event.preventDefault();
+      if (snapshot.active != null) {
+        void invoke("close_tab", { id: snapshot.active });
+      }
+    } else if (meta && event.key.toLowerCase() === "l") {
+      event.preventDefault();
+      omnibox.focus();
+      omnibox.select();
+    } else if (meta && event.key.toLowerCase() === "r") {
+      event.preventDefault();
+      void invoke("reload");
+    } else if (meta && event.key === "Tab") {
+      event.preventDefault();
+      void invoke("cycle_tab", { delta: event.shiftKey ? -1 : 1 });
+    } else if (event.altKey && event.key === "ArrowLeft") {
+      event.preventDefault();
+      void invoke("go_back");
+    } else if (event.altKey && event.key === "ArrowRight") {
+      event.preventDefault();
+      void invoke("go_forward");
+    } else if (event.key === "Escape" && isTypingTarget(event.target)) {
+      omnibox.blur();
+    }
+  });
+
+  await listen<Snapshot>("browser://snapshot", (event) => {
+    void applySnapshot(event.payload);
+  });
+  await listen("browser://focus-omnibox", () => {
+    omnibox.focus();
+    omnibox.select();
+  });
+  await listen<LoadingEvt>("browser://loading", (event) => {
+    if (event.payload.id === snapshot.active) {
+      omnibox.classList.toggle("loading", event.payload.loading);
+    }
+  });
+
+  const initial = await invoke<Snapshot>("bootstrap");
+  await applySnapshot(initial);
+  await reportChromeHeight();
+
+  new ResizeObserver(() => {
+    void reportChromeHeight();
+  }).observe(chromeEl);
+});

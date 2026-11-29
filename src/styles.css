@@ -1,0 +1,142 @@
+:root {
+  color-scheme: dark;
+  --bg: #141414;
+  --bg-raised: #1c1c1c;
+  --bg-tab: transparent;
+  --bg-tab-active: #252525;
+  --fg: #ececec;
+  --muted: #8d8d8d;
+  --border: #2c2c2c;
+  --hover: #2a2a2a;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+#chrome {
+  user-select: none;
+  border-bottom: 1px solid var(--border);
+}
+
+#tabs {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  padding: 0 6px;
+  gap: 4px;
+}
+
+#tab-list {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+  min-width: 72px;
+  height: 28px;
+  margin: 6px 2px 0;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--bg-tab);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--bg-tab-active);
+  color: var(--fg);
+}
+
+.tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.tab-close {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.tab-close:hover,
+#new-tab:hover,
+#toolbar button:hover {
+  background: var(--hover);
+}
+
+#new-tab,
+#toolbar button {
+  width: 28px;
+  height: 28px;
+  margin: 3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 8px 6px;
+  background: var(--bg-tab-active);
+}
+
+#omnibox {
+  flex: 1;
+  height: 28px;
+  margin-left: 4px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  outline: none;
+  user-select: text;
+}
+
+#omnibox:focus {
+  border-color: #3f3f3f;
+}
+
+#omnibox.loading {
+  color: var(--muted);
+}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Tab</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #141414;
+        color: #ececec;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+      form {
+        display: flex;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
+      }
+      input {
+        width: min(560px, calc(100vw - 48px));
+        height: 44px;
+        padding: 0 16px;
+        border: 1px solid #2c2c2c;
+        border-radius: 8px;
+        background: #1c1c1c;
+        color: #ececec;
+        font-size: 16px;
+        outline: none;
+      }
+      input:focus {
+        border-color: #4a4a4a;
+      }
+    </style>
+  </head>
+  <body>
+    <form id="search">
+      <input id="q" type="text" placeholder="Search or enter address" autofocus spellcheck="false" />
+    </form>
+    <script>
+      function resolveInput(raw) {
+        const query = raw.trim();
+        if (!query) return null;
+        if (/^[a-zA-Z][a-zA-Z+\-.]*:\/\//.test(query) || query.startsWith("about:")) return query;
+        if (query.startsWith("localhost") || /^\d{1,3}(\.\d{1,3}){3}(:\d+)?(\/.*)?$/.test(query)) {
+          return "http://" + query;
+        }
+        if (!query.includes(" ") && /^[\w-]+(\.[\w-]+)+(:\d+)?(\/.*)?$/.test(query)) {
+          return "https://" + query;
+        }
+        return "https://duckduckgo.com/?q=" + encodeURIComponent(query);
+      }
+      document.getElementById("search").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const url = resolveInput(document.getElementById("q").value);
+        if (url) window.location.href = url;
+      });
+    </script>
+  </body>
+</html>
