@@ -9,9 +9,15 @@
   </head>
   <body>
     <div id="chrome">
-      <div id="tabs">
+      <div id="tabs" data-tauri-drag-region>
         <div id="tab-list" role="tablist"></div>
         <button id="new-tab" type="button" title="New tab" aria-label="New tab">+</button>
+        <div id="tab-drag" data-tauri-drag-region></div>
+        <div id="window-controls">
+          <button id="win-min" type="button" title="Minimize" aria-label="Minimize">–</button>
+          <button id="win-max" type="button" title="Maximize" aria-label="Maximize">□</button>
+          <button id="win-close" type="button" title="Close" aria-label="Close">×</button>
+        </div>
       </div>
       <form id="toolbar">
         <button id="back" type="button" title="Back" aria-label="Back">←</button>

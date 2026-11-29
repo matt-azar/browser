@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { resolveInput } from "./url.ts";
 
 type Tab = {
@@ -26,6 +27,11 @@ const backBtn = document.querySelector("#back") as HTMLButtonElement;
 const forwardBtn = document.querySelector("#forward") as HTMLButtonElement;
 const reloadBtn = document.querySelector("#reload") as HTMLButtonElement;
 const toolbar = document.querySelector("#toolbar") as HTMLFormElement;
+const winMinBtn = document.querySelector("#win-min") as HTMLButtonElement;
+const winMaxBtn = document.querySelector("#win-max") as HTMLButtonElement;
+const winCloseBtn = document.querySelector("#win-close") as HTMLButtonElement;
+const tabDrag = document.querySelector("#tab-drag") as HTMLElement;
+const appWindow = getCurrentWindow();
 
 let snapshot: Snapshot = { tabs: [], active: null };
 
@@ -91,6 +97,19 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
+  winMinBtn.addEventListener("click", () => {
+    void appWindow.minimize();
+  });
+  winMaxBtn.addEventListener("click", () => {
+    void appWindow.toggleMaximize();
+  });
+  winCloseBtn.addEventListener("click", () => {
+    void appWindow.close();
+  });
+  tabDrag.addEventListener("dblclick", () => {
+    void appWindow.toggleMaximize();
+  });
+
   newTabBtn.addEventListener("click", () => {
     void invoke("create_tab");
   });

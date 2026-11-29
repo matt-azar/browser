@@ -34,9 +34,10 @@ body {
 #tabs {
   display: flex;
   align-items: stretch;
-  min-height: 34px;
-  padding: 0 6px;
+  min-height: 36px;
+  padding: 0 0 0 6px;
   gap: 4px;
+  app-region: drag;
 }
 
 #tab-list {
@@ -54,13 +55,14 @@ body {
   max-width: 180px;
   min-width: 72px;
   height: 28px;
-  margin: 6px 2px 0;
+  margin: 8px 2px 0;
   padding: 0 8px 0 10px;
   border: 0;
   border-radius: 6px 6px 0 0;
   background: var(--bg-tab);
   color: var(--muted);
   cursor: pointer;
+  app-region: no-drag;
 }
 
 .tab.active {
@@ -93,15 +95,17 @@ body {
 
 .tab-close:hover,
 #new-tab:hover,
-#toolbar button:hover {
+#toolbar button:hover,
+#window-controls button:hover {
   background: var(--hover);
 }
 
 #new-tab,
-#toolbar button {
+#toolbar button,
+#window-controls button {
   width: 28px;
   height: 28px;
-  margin: 3px 0;
+  margin: 4px 0;
   padding: 0;
   border: 0;
   border-radius: 6px;
@@ -109,6 +113,34 @@ body {
   color: var(--fg);
   font-size: 16px;
   cursor: pointer;
+  app-region: no-drag;
+}
+
+#tab-drag {
+  flex: 1;
+  min-width: 24px;
+  app-region: drag;
+}
+
+#window-controls {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  margin-left: 4px;
+  app-region: no-drag;
+}
+
+#window-controls button {
+  width: 40px;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+  font-size: 14px;
+}
+
+#win-close:hover {
+  background: #c42b1c;
+  color: #fff;
 }
 
 #toolbar {
