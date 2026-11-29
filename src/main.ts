@@ -53,10 +53,33 @@ const bookmarkForm = document.querySelector("#bookmark-form") as HTMLFormElement
 const bookmarkTitleInput = document.querySelector("#bookmark-title") as HTMLInputElement;
 const bookmarkUrlInput = document.querySelector("#bookmark-url") as HTMLInputElement;
 const bookmarkWhere = document.querySelector("#bookmark-where") as HTMLSelectElement;
+const bookmarkPageBtn = document.querySelector("#bookmark-page") as HTMLButtonElement;
 
 let snapshot: Snapshot = { tabs: [], active: null };
 let library: Library = { bar: [], folder: { id: 0, title: "Bookmarks", bookmarks: [] } };
 let folderOpen = false;
+
+function normalizeBookmarkUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function findBookmarkForUrl(url: string): Bookmark | undefined {
+  const normalized = normalizeBookmarkUrl(url);
+  if (!normalized) {
+    return undefined;
+  }
+  return [...library.bar, ...library.folder.bookmarks].find(
+    (bookmark) => bookmark.url === normalized,
+  );
+}
 
 function activeTab(): Tab | undefined {
   return snapshot.tabs.find((tab) => tab.id === snapshot.active);
@@ -136,6 +159,20 @@ function bookmarkButton(bookmark: Bookmark): HTMLDivElement {
   return el;
 }
 
+function renderPageBookmarkButton() {
+  const tab = activeTab();
+  const canBookmark = Boolean(tab && !tab.home && normalizeBookmarkUrl(tab.url));
+  const existing = tab ? findBookmarkForUrl(tab.url) : undefined;
+  bookmarkPageBtn.disabled = !canBookmark;
+  bookmarkPageBtn.classList.toggle("active", Boolean(existing));
+  bookmarkPageBtn.setAttribute("aria-pressed", String(Boolean(existing)));
+  bookmarkPageBtn.title = existing ? "Remove bookmark" : "Bookmark this page";
+  bookmarkPageBtn.setAttribute(
+    "aria-label",
+    existing ? "Remove bookmark" : "Bookmark this page",
+  );
+}
+
 function renderBookmarks() {
   const home = homeActive();
   bookmarksEl.hidden = !home;
@@ -163,6 +200,8 @@ function renderBookmarks() {
       bookmarkFolderList.append(bookmarkButton(bookmark));
     }
   }
+
+  renderPageBookmarkButton();
 }
 
 function applyLibrary(next: Library) {
@@ -175,6 +214,15 @@ async function applySnapshot(next: Snapshot) {
   snapshot = next;
   renderTabs();
   renderBookmarks();
+}
+
+async function toggleCurrentPageBookmark() {
+  try {
+    const next = await invoke<Library>("toggle_current_bookmark");
+    applyLibrary(next);
+  } catch {
+    // Ignore when the active tab is not a bookmarkable page.
+  }
 }
 
 async function reportChromeHeight() {
@@ -211,6 +259,9 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
   reloadBtn.addEventListener("click", () => {
     void invoke("reload");
+  });
+  bookmarkPageBtn.addEventListener("click", () => {
+    void toggleCurrentPageBookmark();
   });
 
   bookmarksFolderBtn.addEventListener("click", () => {
@@ -276,6 +327,9 @@ window.addEventListener("DOMContentLoaded", async () => {
     } else if (meta && event.key.toLowerCase() === "r") {
       event.preventDefault();
       void invoke("reload");
+    } else if (meta && event.key.toLowerCase() === "d") {
+      event.preventDefault();
+      void toggleCurrentPageBookmark();
     } else if (meta && event.key === "Tab") {
       event.preventDefault();
       void invoke("cycle_tab", { delta: event.shiftKey ? -1 : 1 });
@@ -301,6 +355,9 @@ window.addEventListener("DOMContentLoaded", async () => {
     if (event.payload.id === snapshot.active) {
       omnibox.classList.toggle("loading", event.payload.loading);
     }
+  });
+  await listen<Library>("browser://bookmarks", (event) => {
+    applyLibrary(event.payload);
   });
 
   const initial = await invoke<Snapshot>("bootstrap");

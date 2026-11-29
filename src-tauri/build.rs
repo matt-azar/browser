@@ -14,6 +14,7 @@ fn main() {
             "list_bookmarks",
             "add_bookmark",
             "remove_bookmark",
+            "toggle_current_bookmark",
         ])),
     )
     .expect("failed to run tauri-build");

@@ -489,6 +489,37 @@ fn remove_bookmark(
 }
 
 #[tauri::command]
+fn toggle_current_bookmark(app: AppHandle) -> Result<bookmarks::Library, String> {
+    let state = app.state::<AppState>();
+    let store = app.state::<bookmarks::Store>();
+    let id = active_id(&state)?;
+    let (title, url) = {
+        let inner = state.inner.lock().map_err(|e| e.to_string())?;
+        let tab = inner
+            .tabs
+            .get(&id)
+            .ok_or_else(|| format!("unknown tab {id}"))?;
+        if is_newtab_url(&tab.url) {
+            return Err("open a page before bookmarking".into());
+        }
+        (tab.title.clone(), tab.url.clone())
+    };
+
+    let mut library = store.0.lock().map_err(|e| e.to_string())?;
+    library.ensure_folder();
+    if let Some(existing) = library.find_by_url(&url).map(|bookmark| bookmark.id) {
+        library.remove(existing);
+    } else {
+        library.add(title, url, true)?;
+    }
+    bookmarks::save(&app, &library)?;
+    let next = library.clone();
+    drop(library);
+    let _ = app.emit("browser://bookmarks", next.clone());
+    Ok(next)
+}
+
+#[tauri::command]
 fn set_chrome_height(app: AppHandle, height: f64) -> Result<(), String> {
     let state = app.state::<AppState>();
     {
@@ -505,13 +536,20 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let new_tab = MenuItem::with_id(app, "new_tab", "New Tab", true, Some("CmdOrCtrl+T"))?;
     let close_tab = MenuItem::with_id(app, "close_tab", "Close Tab", true, Some("CmdOrCtrl+W"))?;
     let focus = MenuItem::with_id(app, "focus_omnibox", "Focus Address Bar", true, Some("CmdOrCtrl+L"))?;
+    let bookmark = MenuItem::with_id(
+        app,
+        "bookmark_page",
+        "Bookmark This Page",
+        true,
+        Some("CmdOrCtrl+D"),
+    )?;
     let reload = MenuItem::with_id(app, "reload", "Reload", true, Some("CmdOrCtrl+R"))?;
     let back = MenuItem::with_id(app, "back", "Back", true, Some("Alt+Left"))?;
     let forward = MenuItem::with_id(app, "forward", "Forward", true, Some("Alt+Right"))?;
     let next = MenuItem::with_id(app, "next_tab", "Next Tab", true, Some("CmdOrCtrl+Tab"))?;
     let prev = MenuItem::with_id(app, "prev_tab", "Previous Tab", true, Some("CmdOrCtrl+Shift+Tab"))?;
 
-    let file = Submenu::with_items(app, "File", true, &[&new_tab, &close_tab, &focus])?;
+    let file = Submenu::with_items(app, "File", true, &[&new_tab, &close_tab, &focus, &bookmark])?;
     let view = Submenu::with_items(app, "View", true, &[&reload, &back, &forward, &next, &prev])?;
     Menu::with_items(app, &[&file, &view])
 }
@@ -533,6 +571,7 @@ fn handle_menu(app: &AppHandle, id: &str) {
                 focus_omnibox(&app);
                 Ok(())
             }
+            "bookmark_page" => toggle_current_bookmark(app.clone()).map(|_| ()),
             "reload" => reload(app.clone()),
             "back" => go_back(app.clone()),
             "forward" => go_forward(app.clone()),
@@ -571,7 +610,8 @@ pub fn run() {
             set_chrome_height,
             list_bookmarks,
             add_bookmark,
-            remove_bookmark
+            remove_bookmark,
+            toggle_current_bookmark
         ])
         .setup(|app| {
             let library = bookmarks::load(app.handle());
