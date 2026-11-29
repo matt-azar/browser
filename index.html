@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Browser</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div id="chrome">
+      <div id="tabs">
+        <div id="tab-list" role="tablist"></div>
+        <button id="new-tab" type="button" title="New tab" aria-label="New tab">+</button>
+      </div>
+      <form id="toolbar">
+        <button id="back" type="button" title="Back" aria-label="Back">←</button>
+        <button id="forward" type="button" title="Forward" aria-label="Forward">→</button>
+        <button id="reload" type="button" title="Reload" aria-label="Reload">↻</button>
+        <input
+          id="omnibox"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+          placeholder="Search or enter address"
+        />
+      </form>
+    </div>
+  </body>
+</html>

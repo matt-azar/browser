@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the chrome webview only; tab webviews have no IPC",
+  "webviews": ["main"],
+  "permissions": [
+    "core:default",
+    "allow-bootstrap",
+    "allow-create-tab",
+    "allow-close-tab",
+    "allow-switch-tab",
+    "allow-cycle-tab",
+    "allow-navigate",
+    "allow-go-back",
+    "allow-go-forward",
+    "allow-reload",
+    "allow-set-chrome-height"
+  ]
+}
