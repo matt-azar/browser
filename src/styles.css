@@ -170,6 +170,19 @@ body {
   user-select: text;
 }
 
+#bookmark-page {
+  color: var(--muted);
+}
+
+#bookmark-page.active {
+  color: #f0c14b;
+}
+
+#bookmark-page:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 #omnibox:focus {
   border-color: #3f3f3f;
 }

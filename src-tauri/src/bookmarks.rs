@@ -106,6 +106,16 @@ impl Library {
         self.bar.len() + self.folder.bookmarks.len() != before
     }
 
+    pub fn find_by_url(&self, url: &str) -> Option<&Bookmark> {
+        let Ok(normalized) = normalize_url(url) else {
+            return None;
+        };
+        self.bar
+            .iter()
+            .chain(self.folder.bookmarks.iter())
+            .find(|bookmark| bookmark.url == normalized)
+    }
+
     fn alloc_id(&mut self) -> u64 {
         let id = self.next_id.max(1);
         self.next_id = id + 1;
@@ -151,5 +161,15 @@ mod tests {
         let mut library = Library::empty();
         assert!(library.add("x".into(), "javascript:alert(1)".into(), true).is_err());
         assert!(library.add("x".into(), "not a url".into(), true).is_err());
+    }
+
+    #[test]
+    fn finds_existing_bookmark_by_url() {
+        let mut library = Library::empty();
+        library
+            .add("Example".into(), "https://example.com/".into(), true)
+            .unwrap();
+        assert!(library.find_by_url("https://example.com").is_some());
+        assert!(library.find_by_url("https://missing.example").is_none());
     }
 }
