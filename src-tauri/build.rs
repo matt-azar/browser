@@ -11,6 +11,9 @@ fn main() {
             "go_forward",
             "reload",
             "set_chrome_height",
+            "list_bookmarks",
+            "add_bookmark",
+            "remove_bookmark",
         ])),
     )
     .expect("failed to run tauri-build");
